@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IELTS Academic Reading — Computer-delivered Practice</title>
+<style>
+  :root{
+    --navy:#003366;
+    --navy-dark:#00284d;
+    --grey-bg:#f2f3f5;
+    --panel-border:#c7cdd6;
+    --text:#1b1f23;
+    --accent:#1a6fb0;
+    --highlight:#ffe066;
+    --answered:#2e7d32;
+    --flag:#e8a33d;
+    --unanswered:#8a8f98;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;font-family:Arial,Helvetica,sans-serif;color:var(--text);background:var(--grey-bg);}
+  #app{display:flex;flex-direction:column;height:100vh;}
+
+  /* ===== TOP BAR ===== */
+  #topbar{
+    background:var(--navy);color:#fff;display:flex;align-items:center;
+    padding:8px 16px;flex-shrink:0;gap:16px;flex-wrap:wrap;
+  }
+  #topbar .title{font-weight:bold;font-size:14px;letter-spacing:.3px;}
+  #topbar .spacer{flex:1;}
+  #timer{
+    background:var(--navy-dark);padding:6px 14px;border-radius:4px;font-variant-numeric:tabular-nums;
+    font-size:15px;font-weight:bold;
+  }
+  #timer.low{background:#8c1c1c;}
+  .part-tabs{display:flex;gap:4px;}
+  .part-tab{
+    background:var(--navy-dark);border:1px solid #245;color:#cfe0f0;padding:6px 14px;font-size:13px;
+    cursor:pointer;border-radius:3px;
+  }
+  .part-tab.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  #reviewBtn{
+    background:var(--flag);color:#3a2a00;border:none;padding:7px 14px;border-radius:3px;
+    font-weight:bold;cursor:pointer;font-size:13px;
+  }
+  #notesBtn{
+    background:transparent;color:#fff;border:1px solid #5a7fa3;padding:7px 12px;border-radius:3px;
+    cursor:pointer;font-size:13px;
+  }
+
+  /* ===== MAIN SPLIT ===== */
+  #main{flex:1;display:flex;overflow:hidden;}
+  #passagePane, #questionPane{overflow-y:auto;height:100%;}
+  #passagePane{
+    width:50%;background:#fff;padding:22px 28px;border-right:2px solid var(--panel-border);
+    line-height:1.55;font-size:15px;
+  }
+  #questionPane{width:50%;background:#fdfdfd;padding:22px 28px;}
+  .resize-hint{font-size:11px;color:#999;text-align:center;padding:2px 0;}
+
+  .passage-title{font-size:17px;font-weight:bold;margin-bottom:2px;}
+  .passage-sub{font-style:italic;color:#444;font-size:13px;margin-bottom:14px;}
+  .para{margin-bottom:14px;}
+  .para-label{font-weight:bold;margin-right:6px;}
+
+  mark.hl{background:var(--highlight);padding:0 1px;border-radius:2px;}
+
+  .qgroup{margin-bottom:28px;padding-bottom:18px;border-bottom:1px dashed var(--panel-border);}
+  .qgroup:last-child{border-bottom:none;}
+  .qgroup-instructions{background:#eef3f8;border:1px solid #d3e0ec;padding:10px 12px;border-radius:4px;
+    font-size:13.5px;margin-bottom:14px;}
+  .qgroup-instructions b{color:var(--navy);}
+
+  .qrow{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;padding:8px;border-radius:5px;}
+  .qrow:hover{background:#f0f4f8;}
+  .qnum{
+    flex-shrink:0;width:26px;height:26px;border-radius:50%;background:#e3e7ec;color:#333;
+    display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:bold;
+  }
+  .qnum.answered{background:var(--answered);color:#fff;}
+  .qbody{flex:1;font-size:14.5px;}
+  .qtext{margin-bottom:6px;}
+  select, input[type=text]{
+    font-size:14px;padding:5px 7px;border:1px solid #aab1bb;border-radius:3px;font-family:inherit;
+  }
+  select{min-width:170px;}
+  input[type=text]{width:180px;}
+  .opts label{display:block;margin:3px 0;cursor:pointer;font-size:14px;}
+  .opts input{margin-right:7px;}
+  .flagbtn{
+    margin-left:auto;background:none;border:1px solid #ccc;border-radius:3px;color:#999;
+    font-size:11px;padding:3px 7px;cursor:pointer;flex-shrink:0;
+  }
+  .flagbtn.on{background:var(--flag);color:#3a2a00;border-color:var(--flag);}
+
+  /* ===== BOTTOM NAVIGATOR ===== */
+  #navigator{
+    background:#fff;border-top:2px solid var(--panel-border);display:flex;align-items:center;
+    gap:6px;padding:8px 16px;overflow-x:auto;flex-shrink:0;
+  }
+  .navdot{
+    width:28px;height:28px;flex-shrink:0;border-radius:4px;border:1px solid #bbb;background:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:11.5px;cursor:pointer;color:#444;
+  }
+  .navdot.answered{background:var(--answered);color:#fff;border-color:var(--answered);}
+  .navdot.flagged{outline:2px solid var(--flag);}
+  .navdot.current{border:2px solid var(--navy);}
+  #navSummary{margin-left:10px;font-size:12.5px;color:#555;flex-shrink:0;white-space:nowrap;}
+
+  /* ===== NOTEPAD ===== */
+  #notepad{
+    position:fixed;bottom:70px;right:20px;width:280px;height:220px;background:#fffbe6;
+    border:1px solid #d8c983;box-shadow:0 4px 14px rgba(0,0,0,.25);border-radius:6px;display:none;
+    flex-direction:column;z-index:50;
+  }
+  #notepad.show{display:flex;}
+  #notepad textarea{
+    flex:1;border:none;background:transparent;resize:none;padding:10px;font-family:inherit;font-size:13px;
+  }
+  #notepad .nphead{background:#e8d98a;padding:5px 10px;font-size:12px;font-weight:bold;display:flex;justify-content:space-between;}
+
+  /* highlight popup */
+  #hlpop{
+    position:absolute;background:#222;color:#fff;padding:5px 10px;border-radius:4px;font-size:12px;
+    cursor:pointer;z-index:100;display:none;
+  }
+
+  /* ===== REVIEW / SUBMIT OVERLAY ===== */
+  #overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200;
+  }
+  #overlay.show{display:flex;}
+  #overlayBox{
+    background:#fff;width:640px;max-width:92vw;max-height:85vh;overflow-y:auto;border-radius:8px;padding:24px 28px;
+  }
+  #overlayBox h2{margin-top:0;color:var(--navy);}
+  .review-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:14px 0;}
+  .review-cell{
+    padding:6px 0;text-align:center;border-radius:4px;font-size:12px;cursor:pointer;border:1px solid #ccc;
+  }
+  .review-cell.answered{background:#d9efdc;border-color:var(--answered);}
+  .review-cell.unanswered{background:#fbe4e4;border-color:#c0392b;}
+  .btnrow{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;}
+  button.primary{background:var(--navy);color:#fff;border:none;padding:9px 18px;border-radius:4px;cursor:pointer;font-size:14px;}
+  button.secondary{background:#eee;color:#333;border:1px solid #ccc;padding:9px 18px;border-radius:4px;cursor:pointer;font-size:14px;}
+  #scoreArea{margin-top:16px;padding:14px;background:#f5f7fa;border-radius:6px;font-size:14px;}
+  #scoreArea .big{font-size:26px;font-weight:bold;color:var(--navy);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="topbar">
+    <div class="title">IELTS Academic Reading — Practice (Computer-delivered format)</div>
+    <div class="part-tabs" id="partTabs"></div>
+    <div class="spacer"></div>
+    <button id="notesBtn">📝 Notes</button>
+    <div id="timer">60:00</div>
+    <button id="reviewBtn">Review &amp; Submit</button>
+  </div>
+
+  <div id="main">
+    <div id="passagePane"></div>
+    <div id="questionPane"></div>
+  </div>
+
+  <div id="navigator"></div>
+</div>
+
+<div id="notepad">
+  <div class="nphead"><span>Scratch pad (not scored)</span><span style="cursor:pointer" id="closeNotes">✕</span></div>
+  <textarea placeholder="Jot down notes here..."></textarea>
+</div>
+
+<div id="hlpop">Highlight</div>
+
+<div id="overlay">
+  <div id="overlayBox"></div>
+</div>
+
+<script>
+/* ======================================================================
+   DATA
+====================================================================== */
+
+const PASSAGES = [
+{
+  title:"South Pole Adventurer",
+  sub:"In the race to the South Pole, there was a Japanese team attempting to be first, led by heroic explorer Nobu Shirase",
+  paras:[
+`FOR a few weeks in January 1912, Antarctica was full of explorers. Norwegian Roald Amundsen had reached the South Pole on 14 December and was speeding back to the coast. On 17 January, Robert Scott and the men of the British Antarctic expedition had arrived at the pole to find they had been beaten to it. Just then, a third man arrived; Japanese explorer Nobu Shirase. However, his part in one of the greatest adventure stories of the 20th century is hardly known outside his own country, even by fellow explorers. Yet as Scott was nearing the pole and with the rest of the world still unaware of Amundsen's triumph, Shirase and his team sailed into Antarctica's Bay of Whales in the smallest ship ever to try its luck in these dangerous waters.`,
+`Since boyhood Shirase had dreamed of becoming a polar explorer. Like Amundsen, he initially set his sights on the North Pole. But after the American Robert Peary claimed to have reached it in 1909, both men hastily altered their plans. Instead, they would aim for the last big prize: The South Pole. In January 1910, Shirase put his plans before Japanese government officials, promising to raise the flag at the South Pole within three years. For many of them, the question wasn't could he do it but why would it be worth doing? 15 years earlier the international Geographical Congress had said that as the last unknown continent the Antarctic offered the chance to add to knowledge in almost every branch of science. So, like the British, Shirase presented his expedition as a search for knowledge: he would bring back fossils, make meteorological measurements and explore unknown parts of the continent.`,
+`The response from the government was cool however, and Shirase struggled to raise funds. Fortunately, a few months later, Japan's former prime Minister Shigenobu Okuma came to Shirase's rescue. With Okuma's backing, Shirase got together just enough money to buy and equip a small ship. He eventually acquired a scientist too, called Terutaro Takeda. At the end of November 1910, his ship the Kainan Maru finally left Tokyo with 27 men and 28 Siberian dogs on board. Before leaving, Shirase confidently outlined his plans to the media. He would sail to New Zealand, then reach Antarctica in February, during the southern summer, and then proceed to the pole the following spring. This was not to be; however, Bad weather delayed the expedition and they didn't reach New Zealand until 8 February; Amundsen and Scott had already been in Antarctica for a month, preparing for winter.`,
+`In New Zealand local reporters were astonished: the ship was half the size of Amundsen's ship. True, it was reinforced with iron plate and extra wood, but the ship had only the feeblest engine to help force its way through ice. Few doubted Shirase's courage, but most reckoned the expedition to be ill-prepared as the Japanese had only lightweight sledges for transport across the ice, made of bamboo and wood.`,
+`But Shirase's biggest challenge was time. Antarctica is only accessible by sea for a few weeks in summer and expeditions usually aimed to arrive in January or February. Even with their determination and daring, our Japanese friends are running it rather fine, wrote local reporters. Nevertheless, on 11 February the Kainan Mara left New Zealand and sailed straight into the worst weather the captain had ever seen. Then, on 6 March, they approached the coastline of Antarctica's Ross Sea, looking for a place to land. The ice began to close in, threatening to trap them for the winter, an experience no one was likely to survive. With a remarkable piece of seamanship, the captain steered the ship out of the ice and turned north. They would have to wait out the winter in a warmer climate.`,
+`A year later than planned, Shirase and six men finally reached Antarctica. Catching up with Scott or Amundsen was out of the question and he had said he would stick to science this time. Yet Shirase still felt the pull of the pole and eventually decided he would head southward to experience the thrills and hardships of polar exploration he had always dreamed of. With provisions for 20 days, he and four men would see how far they could get.`,
+`Shirase set off on 20 January 1912 with Takeda and two dog handlers, leaving two men at the edge of the ice shelf to make meteorological measurements. For a week they struggled through one blizzard after another, holing up in their tents during the worst of the weather. The temperature fell to -25°C, and frostbite claimed some of the dogs. On 26 January, Shirase estimated there were enough provisions to continue for two more days. Two days later, he announced it was time to turn back. Takeda calculated they had reached 80° 5 south and had travelled 250 kilometers. The men hoisted the Japanese flag.`,
+`On 3 February, all the men were heading home. The ship reached Tokyo in June 1912 and Shirase was greeted like a hero despite the fact that he never reached the pole. Nor did he contribute much to science but then nor did Amundsen, whose only interest was being first to the pole. Yet Shirase's expedition was heroic. They travelled beyond 80° south one of only four teams to have gone so far south at the time. Furthermore, they did it all without the advantages of the other teams and with no previous experience.`
+  ]
+},
+{
+  title:"Of Ducks and Duck Eggs",
+  sub:"",
+  paras:[
+`For people who like to keep poultry, ducks offer certain advantages over hens. Ducks are immune to some common diseases found in hens and are less vulnerable to others. Some breeds of duck produce bigger eggs than hens. In addition, ducks lay eggs over a longer season than do hens.`,
+`Poultry keepers with gardens have less to worry about if they keep ducks rather than hens because the former are less apt to dig up plants and destroy roots. While both hens and ducks benefit the garden by eating pests, hens are known to damage herb and grass beds. Ducks, on the other hand, will search for insects and snails more carefully. Only very delicate plants are at risk from the broad, webbed feet of ducks.`,
+`Like all water birds, ducks need access to water and duck keepers typically provide this by building a pond. Something this large is not absolutely necessary, however, ducks need only to be able to dip their heads in the water to keep their nostrils clean. If a pond is provided though, it is important to keep ducklings away from it until they are old enough to withstand the cool temperature of the water - about eight weeks.`,
+`When keeping ducks, one has to consider just how many the land will support. Generally, the rule is 100 ducks per half hectare. If more than this proportion is introduced, there is a risk of compacting the soil which can lead to muddy conditions for long periods as the rain is not easily absorbed into the ground.`,
+`While ducks offer many advantages over hens, they must be given a greater quantity of food, especially if regular eggs are desired. An adult duck will eat between 170 and 200 grams of food a day. If the ducks have access to grass and a pond, they will be able to find for themselves approximately 70 per cent of their daily dietary requirements in warmer months but less than half that in colder times. Therefore, it is important that they be fed enough food, such as grain, every day.`,
+`Experienced duck keepers raise ducklings every three years or so because it is after this period of time that ducks' egg-laying powers begin to seriously weaken. If the aim is to hatch ducklings, keepers should be aware that not all ducks make good mothers, and that certain breeds of duck appear to be worse than others. The poor mothers abandon their eggs a few days after laying them. A sure way of making sure the rejected eggs hatch is to place them next to chicken eggs under a hen.`,
+`The eggs of ducks as food for humans have a mixed reputation. This is because of a number of cases of salmonella food poisoning in Europe in the 1970s. Although it was never conclusively shown that duck eggs were to blame, the egg-eating public stopped buying and many duck egg producers went bankrupt. Indeed, there is a risk of salmonella poisoning when ducks lay their eggs in damp conditions, such as on ground that is constantly wet, but the same can be said for the eggs of hens. And commercial duck egg production in France and England, where the outbreaks of salmonella poisoning took place, followed the same standards as those used in the hen egg industry, which experienced no salmonella problems. (Storage of eggs, whether those of hen or duck, can also be a factor in contamination. Studies have found that bacterial growth reaches potentially dangerous levels at storage temperatures of 5°C or greater.)`,
+`The salmonella scare was over by the early 1980s, but, at least in smaller markets like Australia and New Zealand, few producers wished to risk investment in ducks for fear of problems. No large-scale commercial duck egg production exists in these countries. It has thus been left to small producers, and, more commonly, home duck keepers.`
+  ]
+},
+{
+  title:"Rapid Police Response",
+  sub:"",
+  paras:[
+`Police departments in the United States and Canada see it as central to their role that they respond to calls for help as quickly as possible. This ability to react fast has been greatly improved with the aid of technology. The telephone and police radio, already long in use, assist greatly in the reduction of police response time. In more recent times there has been the introduction of the '911' emergency system, which allows the public easier and faster contact with police, and the use of police computer systems, which assist police in planning patrols and assigning emergency requests to the police officers nearest to the scene of the emergency.`,
+`An important part of police strategy, rapid police response is seen by police officers and the public alike as offering tremendous benefits. The more obvious ones are the ability of police to apply first-aid lifesaving techniques quickly and the greater likelihood of arresting people who may have participated in a crime. It aids in identifying those who witnessed an emergency or crime, as well as in collecting evidence. The overall reputation of a police department, too, is enhanced if rapid response is consistent, and this in itself promotes the prevention of crime: Needless to say, rapid response offers the public some degree of satisfaction in its police force.`,
+`While these may be the desired consequences of rapid police response, actual research has not shown it to be quite so beneficial. For example, it has been demonstrated that rapid response leads to a greater likelihood of arrest only if responses are in the order of 1-2 minutes after a call is received by the police. When response times increase to 3-4 minutes — still quite a rapid response — the likelihood of an arrest is substantially reduced. Similarly, in identifying witnesses to emergencies or crimes, police are far more likely to be successful if they arrive at the scene no more than four minutes, on average, after receiving a call for help. Yet both police officers and the public define rapid response as responding up to 10-12 minutes after calling the police for help.`,
+`Should police assume all the responsibility for ensuring a rapid response? Studies have shown that people tend to delay after an incident occurs before contacting the police. A crime victim may be injured and thus unable to call for help, for example, or no telephone may be available at the scene of the incident. Often, however, there is no such physical barrier to calling the police. Indeed, it is very common for crime victims to call their parents, their minister, or even their insurance company first. When the police are finally called in such cases, the effectiveness of even the most rapid of responses is greatly diminished.`,
+`The effectiveness of rapid response also needs to be seen in light of the nature of the crime. For example, when someone rings the police after discovering their television set has been stolen from the home, there is little point, in terms of identifying those responsible for the crime, in ensuring a very rapid response. It is common in such burglary or theft cases that the victim discovers the crime hours, days, even weeks after it has occurred. When the victim is directly involved in the crime, however, as in the case of a robbery, rapid response, provided the victim was quickly able to contact the police, is more likely to be advantageous. Based on statistics comparing crimes that are discovered and those in which the victim is directly involved, Spelman and Brown (1981) suggest that three in four calls to police need not be met with rapid response.`,
+`It becomes clear that the importance of response time in collecting evidence or catching criminals after a crime must be weighed against a variety of factors. Yet because police department officials assume the public strongly demands rapid response, they believe that every call to the police should be met with it. Studies have shown, however, that while the public wants quick response, more important is the information given by the police to the person asking for help. If a caller is told the police will arrive in five minutes but in fact it takes ten minutes or more, waiting the extra time can be extremely frustrating. But if a caller is told he or she will have to wait 10 minutes and the police indeed arrive within that time, the caller is normally satisfied. Thus, rather than emphasizing rapid response, the focus of energies should be on establishing realistic expectations in the caller and making every effort to meet them.`
+  ],
+  paraLabels:["A","B","C","D","E","F"]
+}
+];
+
+const HEADINGS = [
+ "Responsibilities of responding police officers",
+ "Perceived advantages of rapid response",
+ "Police response to public satisfaction",
+ "Communicating response time to people requesting help",
+ "When rapid response is and is not necessary?",
+ "Role of technology in improving police response",
+ "Response time and success of response",
+ "Public demand for catching criminals",
+ "Obstacles to quickly contacting the police"
+];
+const ROMAN = ["i","ii","iii","iv","v","vi","vii","viii","ix"];
+
+/* Question groups per part. type: tfng | mc | class | gap | heading | yesno */
+const PARTS = [
+ { // Part 1 -> passage 0
+   passageIndex:0,
+   groups:[
+    {type:"tfng", instructions:"Questions 1–8 &nbsp;·&nbsp; Do the following statements agree with the information given in Reading Passage 1?<br><b>TRUE</b> if the statement agrees with the information &nbsp; <b>FALSE</b> if it contradicts &nbsp; <b>NOT GIVEN</b> if there is no information on this",
+      items:[
+       "Shirase's trip to the South Pole is well known to other explorers.",
+       "Since Shirase arrived in Antarctica, smaller ships have also made the journey.",
+       "Shirase's original ambition was to travel to the North Pole.",
+       "Some Japanese officials thought Shirase's intention to travel to the South Pole was pointless.",
+       "The British team announced their decision to carry out scientific research in Antarctica before Shirase.",
+       "Shirase found it easy to raise the money he needed for his trip to the South Pole.",
+       "A previous prime minister of Japan persuaded a scientist to go with Shirase.",
+       "The weather that slowed down Shirase's progress to New Zealand was usually bad for the season."
+      ], startNum:1
+    },
+    {type:"mc", instructions:"Questions 9–13 &nbsp;·&nbsp; Choose the correct letter, A, B, C or D.",
+      items:[
+       {q:"When reporters in New Zealand met Shirase, they were", opts:["concerned about the quality of his equipment.","impressed with the design of his ship.","certain he was unaware of the dangers ahead.","surprised by the bravery he demonstrated."]},
+       {q:"What are we told about the captain of the Kainan Maru in the fifth paragraph?", opts:["He had given Shirase some poor advice.","His skill at sailing saved the boat and crew.","He refused to listen to the warnings of others.","He was originally confident they could reach Antarctica."]},
+       {q:"After Shirase finally reached Antarctica, he realized that", opts:["he was unsure of the direction he should follow.","he would have to give up on fulfilling his personal ambition.","he might not have enough food to get to the South Pole.","he still wanted to compete in the race against the other teams."]},
+       {q:"What is the writer doing in the seventh paragraph?", opts:["criticizing a decision concerning scientific research.","explaining why a particular mistake had occurred.","describing the conditions that the expedition faced.","rejecting the idea that Shirase was poorly prepared."]},
+       {q:"What is the writer's main point in the final paragraph?", opts:["Considering the problems Shirase had to deal with, his achievement was incredible.","In Japan, the reaction to Shirase's adventure in Antarctica came as a surprise to him.","It was obvious that Amundsen would receive more attention as an explorer than Shirase.","Shirase had achieved more on the Antarctic expedition than even he had expected."]}
+      ], startNum:9
+    }
+   ]
+ },
+ { // Part 2 -> passage 1
+   passageIndex:1,
+   groups:[
+    {type:"class", instructions:"Questions 14–19 &nbsp;·&nbsp; Classify the characteristics as belonging to <b>D</b> Ducks, <b>H</b> Hens, or <b>NI</b> if there is no information in the passage.",
+      items:[
+       "more eggs per week","lengthier laying period","less likely to uproot plants","dangerous to grass","eat more grain","better mothers"
+      ], startNum:14
+    },
+    {type:"gap", instructions:"Questions 20–23 &nbsp;·&nbsp; Complete the summary below. Choose ONE OR TWO WORDS from the passage for each answer.",
+      passageText:`To prevent their (20) [[BLANK1]] from getting dirty, ducks should have access to water. This may be provided by building a pond, but ducklings under (21) [[BLANK2]] of age should be prevented from entering it because of the (22) [[BLANK3]] of the water. If too many ducks are kept on a plot of land, the soil may eventually become (23) [[BLANK4]] as a result of compaction. For this reason, it is advised that one limits the number of ducks per half hectare of land to 100.`,
+      blanks:4, startNum:20
+    },
+    {type:"mc", instructions:"Questions 24–25 &nbsp;·&nbsp; Choose the correct letter, A, B, C or D.",
+      items:[
+       {q:"Salmonella food poisoning", opts:["resulted from consumption of duck eggs.","created difficulties for the duck egg business.","occurred all over Europe.","was found in both duck and hen eggs."]},
+       {q:"Duck eggs...", opts:["have been produced in large quantities in New Zealand since the early 1980s.","are more at risk of salmonella contamination than hen eggs.","may be contaminated when laid in wet conditions.","should be kept at 5°C to prevent contamination."]}
+      ], startNum:24
+    }
+   ]
+ },
+ { // Part 3 -> passage 2
+   passageIndex:2,
+   groups:[
+    {type:"heading", instructions:"Questions 26–31 &nbsp;·&nbsp; Reading Passage 3 has 6 paragraphs, A–F. Choose the most suitable heading for each paragraph from the list of headings. There are more headings than paragraphs so you will not use all of them.",
+      paraLabels:["A","B","C","D","E","F"], startNum:26
+    },
+    {type:"gap3words", instructions:"Questions 32–33 &nbsp;·&nbsp; Name the TWO LATEST technological developments that reduce police response time. Use NO MORE THAN THREE WORDS for each answer.",
+      count:2, startNum:32
+    },
+    {type:"yesno", instructions:"Questions 34–40 &nbsp;·&nbsp; Do the following statements reflect the claims of the writer in Reading Passage 3?<br><b>YES</b> if the statement reflects the writer's claims &nbsp; <b>NO</b> if it contradicts the writer &nbsp; <b>NOT GIVEN</b> if there is no information about this in the passage",
+      items:[
+       "Police believe there is a better chance of finding witnesses to a crime if response is rapid.",
+       "A response delay of 1-2 minutes may have substantial influence on whether or not a suspected criminal is caught.",
+       "The public and the police generally agree on the amount of time normally taken for a rapid response.",
+       "Physical barriers are the greatest cause of delay in contacting police.",
+       "Rapid response is considered desirable in handling cases of burglary.",
+       "Research shows that some 75 per cent of crimes are discovered by victims after they have been committed.",
+       "Police departments are usually successful in providing a rapid response regardless of the circumstances of the crime or emergency."
+      ], startNum:34
+    }
+   ]
+ }
+];
+
+const TOTAL_Q = 40;
+
+/* ======================================================================
+   ANSWER KEY  — not yet provided by the user.
+   Fill this object in once the key is supplied: { 1:"TRUE", 2:"NOT GIVEN", ... }
+   Values should be compared case-insensitively against user input for gap/3word types.
+====================================================================== */
+const ANSWER_KEY = {
+  1:"false", 2:"false", 3:"true", 4:"true", 5:"not given", 6:"false", 7:"not given", 8:"not given",
+  9:"a", 10:"b", 11:"c", 12:"c", 13:"a",
+  14:"ni", 15:"d", 16:"d", 17:"h", 18:"ni", 19:"h",
+  20:["nostrils"],
+  21:["8 weeks","eight weeks"],
+  22:["cool","cool temperature","temperature"],
+  23:["muddy"],
+  24:"b", 25:"c",
+  26:"vi", 27:"ii", 28:"vii", 29:"ix", 30:"v", 31:"iv",
+  32:["911 emergency system","911 system","emergency system","911"],
+  33:["police computer system","police computer systems","computer system","computer systems"],
+  34:"yes", 35:"yes", 36:"yes", 37:"not given", 38:"no", 39:"yes", 40:"not given"
+};
+
+function normalize(s){
+  return (s||'').toString().trim().toLowerCase().replace(/[().,]/g,'').replace(/\s+/g,' ');
+}
+
+// checks a user answer against an accepted answer (string or array of acceptable strings)
+function isAnswerCorrect(userVal, keyVal){
+  const u = normalize(userVal);
+  if(!u) return false;
+  if(Array.isArray(keyVal)){
+    return keyVal.some(k=>normalize(k)===u);
+  }
+  return normalize(keyVal)===u;
+}
+
+/* ======================================================================
+   STATE
+====================================================================== */
+let currentPart = 0;
+let answers = {};     // qnum -> value
+let flags = {};       // qnum -> bool
+let timeLeft = 60*60; // seconds
+let timerHandle = null;
+
+/* ======================================================================
+   RENDER PASSAGE
+====================================================================== */
+function renderPassage(partIdx){
+  const p = PARTS[partIdx];
+  const passage = PASSAGES[p.passageIndex];
+  const pane = document.getElementById('passagePane');
+  let html = `<div class="passage-title">Reading Passage ${partIdx+1}: ${passage.title}</div>`;
+  if(passage.sub) html += `<div class="passage-sub">${passage.sub}</div>`;
+  passage.paras.forEach((txt,i)=>{
+    const label = passage.paraLabels ? passage.paraLabels[i]+". " : "";
+    html += `<div class="para">${label?('<span class="para-label">'+label+'</span>'):''}${txt}</div>`;
+  });
+  pane.innerHTML = html;
+}
+
+/* ======================================================================
+   RENDER QUESTIONS
+====================================================================== */
+function renderQuestions(partIdx){
+  const p = PARTS[partIdx];
+  const pane = document.getElementById('questionPane');
+  let html = '';
+  p.groups.forEach(g=>{
+    html += `<div class="qgroup">`;
+    html += `<div class="qgroup-instructions">${g.instructions}</div>`;
+
+    if(g.type==='tfng' || g.type==='yesno'){
+      const opts = g.type==='tfng' ? ['TRUE','FALSE','NOT GIVEN'] : ['YES','NO','NOT GIVEN'];
+      g.items.forEach((text,i)=>{
+        const num = g.startNum+i;
+        html += qrowWrapper(num, `
+          <div class="qtext">${text}</div>
+          <div class="opts">${opts.map(o=>`<label><input type="radio" name="q${num}" value="${o}" onchange="setAnswer(${num},'${o}')">${o}</label>`).join('')}</div>
+        `);
+      });
+    }
+
+    if(g.type==='mc'){
+      g.items.forEach((item,i)=>{
+        const num = g.startNum+i;
+        const letters=['A','B','C','D'];
+        html += qrowWrapper(num, `
+          <div class="qtext">${item.q}</div>
+          <div class="opts">${item.opts.map((o,j)=>`<label><input type="radio" name="q${num}" value="${letters[j]}" onchange="setAnswer(${num},'${letters[j]}')">${letters[j]}. ${o}</label>`).join('')}</div>
+        `);
+      });
+    }
+
+    if(g.type==='class'){
+      g.items.forEach((text,i)=>{
+        const num = g.startNum+i;
+        html += qrowWrapper(num, `
+          <div class="qtext">${text}</div>
+          <select onchange="setAnswer(${num},this.value)">
+            <option value="">— select —</option>
+            <option value="D">D — Ducks</option>
+            <option value="H">H — Hens</option>
+            <option value="NI">NI — No information</option>
+          </select>
+        `);
+      });
+    }
+
+    if(g.type==='gap'){
+      let txt = g.passageText;
+      for(let i=1;i<=g.blanks;i++){
+        const num = g.startNum + i - 1;
+        txt = txt.replace(`[[BLANK${i}]]`, `<input type="text" style="width:130px" onchange="setAnswer(${num},this.value)" placeholder="Q${num}">`);
+      }
+      html += `<div class="qrow"><div class="qbody" style="line-height:1.8">${txt}</div></div>`;
+    }
+
+    if(g.type==='gap3words'){
+      for(let i=0;i<g.count;i++){
+        const num = g.startNum+i;
+        html += qrowWrapper(num, `
+          <div class="qtext">Technological development ${i+1}</div>
+          <input type="text" placeholder="max 3 words" onchange="setAnswer(${num},this.value)">
+        `);
+      }
+    }
+
+    if(g.type==='heading'){
+      g.paraLabels.forEach((label,i)=>{
+        const num = g.startNum+i;
+        html += qrowWrapper(num, `
+          <div class="qtext">Paragraph ${label}</div>
+          <select onchange="setAnswer(${num},this.value)">
+            <option value="">— select heading —</option>
+            ${ROMAN.map((r,j)=>`<option value="${r}">${r}. ${HEADINGS[j]}</option>`).join('')}
+          </select>
+        `);
+      });
+    }
+
+    html += `</div>`;
+  });
+  pane.innerHTML = html;
+  restoreFieldValues();
+}
+
+function qrowWrapper(num, inner){
+  return `<div class="qrow" id="qrow${num}">
+    <div class="qnum" id="qnum${num}">${num}</div>
+    <div class="qbody">${inner}</div>
+    <button class="flagbtn" id="flagbtn${num}" onclick="toggleFlag(${num})">⚑ flag</button>
+  </div>`;
+}
+
+function restoreFieldValues(){
+  // restore radios/selects/inputs from `answers` state after re-render
+  Object.keys(answers).forEach(num=>{
+    const val = answers[num];
+    const radio = document.querySelector(`input[name="q${num}"][value="${CSS.escape(val)}"]`);
+    if(radio) radio.checked = true;
+    const select = document.querySelector(`#qrow${num} select`);
+    if(select) select.value = val;
+    const input = document.querySelector(`#qrow${num} input[type=text]`);
+    if(input) input.value = val;
+  });
+  Object.keys(flags).forEach(num=>{
+    if(flags[num]){
+      const btn = document.getElementById('flagbtn'+num);
+      if(btn) btn.classList.add('on');
+    }
+  });
+  updateAllQnumStyles();
+}
+
+function setAnswer(num,val){
+  answers[num]=val;
+  updateAllQnumStyles();
+  updateNavigator();
+}
+
+function toggleFlag(num){
+  flags[num] = !flags[num];
+  const btn = document.getElementById('flagbtn'+num);
+  if(btn) btn.classList.toggle('on', flags[num]);
+  updateNavigator();
+}
+
+function updateAllQnumStyles(){
+  for(let n=1;n<=TOTAL_Q;n++){
+    const el = document.getElementById('qnum'+n);
+    if(el) el.classList.toggle('answered', !!answers[n]);
+  }
+}
+
+/* ======================================================================
+   NAVIGATOR (bottom bar, 1-40)
+====================================================================== */
+function buildNavigator(){
+  const nav = document.getElementById('navigator');
+  let html = '';
+  for(let n=1;n<=TOTAL_Q;n++){
+    html += `<div class="navdot" id="navdot${n}" onclick="jumpToQuestion(${n})">${n}</div>`;
+  }
+  html += `<div id="navSummary"></div>`;
+  nav.innerHTML = html;
+  updateNavigator();
+}
+
+function updateNavigator(){
+  for(let n=1;n<=TOTAL_Q;n++){
+    const dot = document.getElementById('navdot'+n);
+    if(!dot) continue;
+    dot.classList.toggle('answered', !!answers[n]);
+    dot.classList.toggle('flagged', !!flags[n]);
+  }
+  const answeredCount = Object.keys(answers).filter(k=>answers[k]).length;
+  document.getElementById('navSummary').textContent = `${answeredCount} / ${TOTAL_Q} answered`;
+}
+
+function partForQuestion(num){
+  if(num<=13) return 0;
+  if(num<=25) return 1;
+  return 2;
+}
+
+function jumpToQuestion(num){
+  const part = partForQuestion(num);
+  if(part!==currentPart) switchPart(part);
+  setTimeout(()=>{
+    const row = document.getElementById('qrow'+num);
+    if(row){ row.scrollIntoView({behavior:'smooth',block:'center'}); row.style.background='#e3ecf5'; setTimeout(()=>row.style.background='',900); }
+  },50);
+}
+
+/* ======================================================================
+   PART TABS
+====================================================================== */
+function buildPartTabs(){
+  const el = document.getElementById('partTabs');
+  el.innerHTML = [0,1,2].map(i=>`<div class="part-tab ${i===currentPart?'active':''}" onclick="switchPart(${i})">Part ${i+1}</div>`).join('');
+}
+
+function switchPart(idx){
+  currentPart = idx;
+  buildPartTabs();
+  renderPassage(idx);
+  renderQuestions(idx);
+}
+
+/* ======================================================================
+   TIMER
+====================================================================== */
+function startTimer(){
+  timerHandle = setInterval(()=>{
+    timeLeft--;
+    if(timeLeft<=0){
+      clearInterval(timerHandle);
+      timeLeft=0;
+      openReview(true);
+    }
+    const m = Math.floor(timeLeft/60);
+    const s = timeLeft%60;
+    const el = document.getElementById('timer');
+    el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    el.classList.toggle('low', timeLeft<=300);
+  },1000);
+}
+
+/* ======================================================================
+   NOTEPAD
+====================================================================== */
+document.getElementById('notesBtn').addEventListener('click',()=>{
+  document.getElementById('notepad').classList.toggle('show');
+});
+document.getElementById('closeNotes').addEventListener('click',()=>{
+  document.getElementById('notepad').classList.remove('show');
+});
+
+/* ======================================================================
+   HIGHLIGHTING
+====================================================================== */
+const hlpop = document.getElementById('hlpop');
+document.getElementById('passagePane').addEventListener('mouseup',(e)=>{
+  const sel = window.getSelection();
+  if(sel && sel.toString().trim().length>0 && document.getElementById('passagePane').contains(sel.anchorNode)){
+    hlpop.style.display='block';
+    hlpop.style.left = (e.pageX)+'px';
+    hlpop.style.top = (e.pageY-34)+'px';
+  } else {
+    hlpop.style.display='none';
+  }
+});
+hlpop.addEventListener('click',()=>{
+  const sel = window.getSelection();
+  if(sel.rangeCount>0){
+    const range = sel.getRangeAt(0);
+    const mark = document.createElement('mark');
+    mark.className='hl';
+    try{ range.surroundContents(mark); }catch(e){ /* spans across elements - skip */ }
+  }
+  hlpop.style.display='none';
+  sel.removeAllRanges();
+});
+
+/* ======================================================================
+   REVIEW / SUBMIT
+====================================================================== */
+document.getElementById('reviewBtn').addEventListener('click',()=>openReview(false));
+
+function openReview(timeUp){
+  const box = document.getElementById('overlayBox');
+  let cells = '';
+  for(let n=1;n<=TOTAL_Q;n++){
+    const ans = !!answers[n];
+    cells += `<div class="review-cell ${ans?'answered':'unanswered'}" onclick="closeOverlay();jumpToQuestion(${n})">${n}</div>`;
+  }
+  const answeredCount = Object.keys(answers).filter(k=>answers[k]).length;
+  box.innerHTML = `
+    <h2>${timeUp? "Time's up — Review your answers" : "Review your answers"}</h2>
+    <p>${answeredCount} of ${TOTAL_Q} questions answered. Unanswered questions are shown in red — click any number to jump back to it.</p>
+    <div class="review-grid">${cells}</div>
+    <div id="scoreArea" style="display:none"></div>
+    <div class="btnrow">
+      <button class="secondary" onclick="closeOverlay()">Continue test</button>
+      <button class="primary" onclick="submitTest()">Submit test</button>
+    </div>
+  `;
+  document.getElementById('overlay').classList.add('show');
+}
+
+function closeOverlay(){
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function submitTest(){
+  clearInterval(timerHandle);
+  const hasKey = Object.keys(ANSWER_KEY).length>0;
+  const scoreArea = document.getElementById('scoreArea');
+  scoreArea.style.display='block';
+  if(!hasKey){
+    scoreArea.innerHTML = `<b>Answer key not loaded yet.</b><br>Your answers have been recorded for this session. Once the answer key is added to this file, reopening the test and submitting will show your score and correct/incorrect breakdown.`;
+    return;
+  }
+  let correct=0;
+  let breakdown='';
+
+  // Special "either order" handling for Q32/33 (two tech developments, order doesn't matter)
+  const u32 = normalize(answers[32]);
+  const u33 = normalize(answers[33]);
+  const matches32as32 = isAnswerCorrect(answers[32], ANSWER_KEY[32]);
+  const matches32as33 = isAnswerCorrect(answers[32], ANSWER_KEY[33]);
+  const matches33as33 = isAnswerCorrect(answers[33], ANSWER_KEY[33]);
+  const matches33as32 = isAnswerCorrect(answers[33], ANSWER_KEY[32]);
+  let ok32, ok33;
+  if((matches32as32 && matches33as33)){
+    ok32 = true; ok33 = true;
+  } else if(matches32as33 && matches33as32){
+    ok32 = true; ok33 = true; // swapped order, both still correct
+  } else {
+    ok32 = matches32as32 || matches32as33;
+    ok33 = matches33as33 || matches33as32;
+  }
+
+  for(let n=1;n<=TOTAL_Q;n++){
+    let isCorrect;
+    if(n===32) isCorrect = ok32;
+    else if(n===33) isCorrect = ok33;
+    else isCorrect = isAnswerCorrect(answers[n], ANSWER_KEY[n]);
+    if(isCorrect) correct++;
+    const displayCorrect = Array.isArray(ANSWER_KEY[n]) ? ANSWER_KEY[n][0] : ANSWER_KEY[n];
+    breakdown += `<div style="display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:3px 0;">
+      <span>Q${n}</span><span>Your answer: <b>${answers[n]||'—'}</b></span><span>Correct: <b>${displayCorrect||'—'}</b></span>
+      <span>${isCorrect?'✅':'❌'}</span></div>`;
+  }
+  scoreArea.innerHTML = `<div class="big">${correct} / ${TOTAL_Q}</div>
+    <div style="margin:10px 0 14px;max-height:260px;overflow-y:auto">${breakdown}</div>`;
+}
+
+/* ======================================================================
+   INIT
+====================================================================== */
+buildPartTabs();
+buildNavigator();
+renderPassage(0);
+renderQuestions(0);
+startTimer();
+</script>
+</body>
+</html>
